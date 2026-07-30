@@ -1,0 +1,14 @@
+{
+  "resnet18": {
+    "platt_A": 1.7171528320487721,
+    "platt_B": 0.21026810041881214
+  },
+  "cvt13": {
+    "platt_A": 0.9899139346516211,
+    "platt_B": -0.7166537827948073
+  },
+  "fusion_weight_resnet18": 0.65,
+  "decision_threshold": 0.07029838841078617,
+  "n_refs_per_trial": 6,
+  "note": "Platt constants refit from saved test outputs on a writer-disjoint half; original validation-fit constants were not persisted."
+}

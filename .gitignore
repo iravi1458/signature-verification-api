@@ -1,0 +1,37 @@
+# Model weights (120 MB; distributed via GitHub Releases, not in-repo)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Datasets
+data/
+datasets/
+BHSig260*/
+CEDAR*/
+*.tif
+*.npz
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+venv/
+.venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Local scratch
+uploads/
+outputs/
+*.log
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
