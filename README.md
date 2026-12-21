@@ -2,11 +2,7 @@
 
 A FastAPI service that decides whether a questioned signature is genuine or a skilled forgery, using a two-backbone ensemble trained on Hindi, Bengali, and English signatures. Upload a known-genuine reference and a signature to test; the service returns a verdict, a calibrated probability, and the individual score from each backbone.
 
-Serves the model from my M.Sc. thesis at Bishop's University: **test EER 0.037, AUC 0.995** across 1,962 writer-disjoint trials.
-
-![A skilled forgery of writer 92, correctly rejected at 0.1%](docs/forged.png)
-
-![A genuine signature from the same writer, correctly accepted at 99.6%](docs/genuine.png)
+Serves the configuration reported in my M.Sc. thesis at Bishop's University (seed-42 pair, Chapter 4): **test EER 4.59%, AUC 0.992** on 1,788 deduplicated writer-disjoint trials with 12 references per trial, at a threshold fixed on validation writers.
 
 ## How it works
 
@@ -38,7 +34,7 @@ pip install -r requirements.txt
 Model weights are not in the repository (120 MB). Download them from the Releases page and point the service at them:
 
 ```bash
-export RESNET_CKPT=/path/to/resnet18_contrastive.pt
+export RESNET_CKPT=/path/to/resnet18_contrastive_seed42.pt
 export CVT_CKPT=/path/to/cvt13_contrastive.pth
 uvicorn main:app --port 8000
 ```
@@ -57,29 +53,23 @@ curl -X POST http://localhost:8000/verify \
   -F "query=@questioned.png"
 ```
 
-```json
-{
-  "decision": "forged",
-  "probability": 0.0012,
-  "fused_score": -6.7218,
-  "threshold": 0.0734,
-  "margin": -6.7952,
-  "references_used": 1,
-  "fusion_weight_resnet18": 0.65,
-  "branches": {
-    "resnet18": {"logit": -3.783, "calibrated": -6.286, "probability": 0.0019, "agrees": true},
-    "cvt13":    {"logit": -6.893, "calibrated": -7.540, "probability": 0.0005, "agrees": true}
-  },
-  "latency_ms": 256.4,
-  "device": "mps"
-}
-```
+The response contains:
+
+| Field | Meaning |
+|---|---|
+| `decision` | `genuine` or `forged`, at the validation threshold |
+| `probability` | calibrated probability that the query is genuine |
+| `fused_score`, `threshold`, `margin` | fused log-odds, the decision threshold, and their difference |
+| `references_used` | number of references averaged |
+| `fusion_weight_resnet18` | weight on the ResNet-18 branch (0.65) |
+| `branches` | each branch's raw logit, calibrated score, probability, and `agrees` |
+| `latency_ms`, `device` | timing and hardware |
 
 `agrees` reports whether that branch alone would have reached the same verdict — when both agree, the decision rests on more than the fusion weight.
 
 ### `POST /verify-multi`
 
-Up to 8 references against one questioned signature. The branch score is averaged over references, which matches the thesis trial protocol and gives a more stable decision than a single reference.
+Up to 12 references against one questioned signature. The branch score is averaged over references, as in the thesis trial protocol, which uses 12 references per trial; the calibration and threshold were fitted on 12-reference trials, so fewer references give a less stable score.
 
 ### `GET /health`
 
@@ -87,24 +77,21 @@ Readiness, device, active threshold, and fusion weight.
 
 ## Results
 
-Writer-disjoint test set, 1,962 trials, thresholds selected on validation and applied unchanged.
+Seed-42 pair, 1,788 deduplicated writer-disjoint test trials (48 test writers), 12 references per trial. Calibration, fusion weight and threshold are all selected on the validation writers and applied unchanged.
 
 | Configuration | EER | AUC |
 |---|---|---|
-| ResNet-18 | 0.0404 | 0.9944 |
-| CvT-13 | 0.0808 | 0.9792 |
-| Simple average | 0.0382 | 0.9949 |
-| Weighted fusion (w=0.65) | **0.0368** | **0.9954** |
+| ResNet-18 | 6.14% | 0.9870 |
+| CvT-13 | 6.84% | 0.9820 |
+| Weighted fusion (w = 0.65) | **4.59%** | **0.9919** |
 
-Fusion beats the stronger single branch by 8.9% relative EER — a real but incremental gain, consistent with the branches being only modestly complementary (Yule Q = 0.806): they largely fail on the same trials rather than on distinct ones.
+At the validation threshold the fused system has FAR 5.60% and FRR 3.39%. Over five independently trained pairs, fusion lowers the EER of ResNet-18 in every pair, from a mean of 5.24% to 3.81%.
 
-The thesis also proposed BAES, which adds a cross-script disparity penalty to the fusion objective. It selects the same weight as ordinary weighted fusion for every penalty strength α ≤ 7, so at the reported setting it changes nothing. The mechanism is not degenerate — the optimum does shift at α = 8 — but the trade-off is unfavourable on this corpus, buying a marginal reduction in cross-script spread at roughly ten times the cost in overall EER. That null result is reported as such in the thesis rather than reframed.
+The thesis also proposes Bias-Aware Ensemble Selection (BAES), which adds the cross-script spread of validation EER to the selection of the fusion weight. For this pair the accuracy-selected weight (0.65) is also the most balanced across scripts, so BAES selects it as well.
 
 ## Reproducibility
 
-The reconstructed architecture was validated by recomputing the thesis test-set embeddings from the saved weights and comparing against the stored arrays: **cosine similarity 1.00000, MAE 0.000000**. Preprocessing (224×224, ImageNet normalisation, L2-normalised embeddings) was confirmed the same way.
-
-`calibration.py` regenerates the Platt constants and reports held-out EER. The original validation-fit constants were not persisted with the thesis run, so they are refit here on a writer-disjoint half of the test set; the shipped values reproduce ResNet EER 0.0411 against the thesis 0.0404.
+`calibrate.py` regenerates `calibration.json` from the thesis validation scores of the seed-42 pair and reports the test error rates at the validation threshold (EER 4.59%, FAR 5.60%, FRR 3.39%). Nothing is fitted on test trials.
 
 ## Stack
 
@@ -114,7 +101,7 @@ FastAPI · PyTorch · torchvision · HuggingFace Transformers (CvT) · Pillow ·
 
 - Trained on BHSig260 (Hindi, Bengali) and CEDAR (English). Behaviour on other scripts is untested.
 - Expects a reasonably cropped signature on a light background, matching the scanned corpora.
-- Not suitable for forensic or legal use. It is a research model with a measured error rate of roughly 4%.
+- Not suitable for forensic or legal use. It is a research model with a measured test EER of 4.59%.
 
 ## Related
 

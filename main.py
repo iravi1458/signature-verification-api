@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from inference import SignatureEnsemble
 
 MAX_BYTES = 8 * 1024 * 1024
-MAX_REFERENCES = 8
+MAX_REFERENCES = 12
 
 state: dict = {}
 
@@ -77,7 +77,7 @@ async def verify(
 
 @app.post("/verify-multi")
 async def verify_multi(
-    references: list[UploadFile] = File(..., description="1-8 genuine references"),
+    references: list[UploadFile] = File(..., description="1-12 genuine references"),
     query: UploadFile = File(..., description="Signature to test"),
 ):
     """Compare several reference signatures against one questioned signature.

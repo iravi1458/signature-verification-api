@@ -6,7 +6,7 @@ into a common log-odds space, and fuses them with the thesis fusion weight.
 
     fused = w * platt(resnet18_logit) + (1 - w) * platt(cvt13_logit)
 
-Decision is taken at the threshold recovered on held-out writers.
+Decision is taken at the threshold selected on the validation writers (calibration.json).
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ HOME = os.path.expanduser("~")
 
 RESNET_CKPT = os.environ.get(
     "RESNET_CKPT",
-    f"{HOME}/osv_rq1_experiment_outputs/resnet18_pairwise_bce_contrastive_best_model.pt")
+    f"{HOME}/resnet18_contrastive_seed42.pt")
 CVT_CKPT = os.environ.get("CVT_CKPT", f"{HOME}/cvt13_contrastive.pth")
 CALIBRATION = os.environ.get("CALIBRATION", "calibration.json")
 

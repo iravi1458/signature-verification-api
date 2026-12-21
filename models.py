@@ -10,8 +10,9 @@ where D = 512 (ResNet-18) or 384 (CvT-13), and the verifier consumes the
 concatenated pair feature [ |z_r - z_q| || z_r * z_q ] of size 2 * 256.
 
 Branches:
-    ResNet-18 + contrastive   test EER 0.0404 / AUC 0.9944
-    CvT-13    + contrastive   test EER 0.0808 / AUC 0.9792
+    ResNet-18 + contrastive (seed 42)   test EER 0.0614 / AUC 0.9870
+    CvT-13    + contrastive             test EER 0.0684 / AUC 0.9820
+    (1,788 deduplicated writer-disjoint test trials, 12 references per trial)
 """
 
 from __future__ import annotations

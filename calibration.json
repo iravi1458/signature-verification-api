@@ -1,14 +1,14 @@
 {
   "resnet18": {
-    "platt_A": 1.7171528320487721,
-    "platt_B": 0.21026810041881214
+    "platt_A": 1.2598125073586244,
+    "platt_B": -1.5712369042349654
   },
   "cvt13": {
-    "platt_A": 0.9899139346516211,
-    "platt_B": -0.7166537827948073
+    "platt_A": 0.8425075851835683,
+    "platt_B": -0.5141166514676215
   },
   "fusion_weight_resnet18": 0.65,
-  "decision_threshold": 0.07029838841078617,
-  "n_refs_per_trial": 6,
-  "note": "Platt constants refit from saved test outputs on a writer-disjoint half; original validation-fit constants were not persisted."
+  "decision_threshold": -0.42051100066975206,
+  "n_refs_per_trial": 12,
+  "note": "Chapter 4 configuration: Platt constants and threshold fitted on the 1778 deduplicated validation trials of the seed-42 pair (resnet18_contrastive_seed42.pt, cvt13_contrastive.pth); fusion weight selected on validation."
 }
