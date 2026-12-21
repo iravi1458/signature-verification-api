@@ -4,6 +4,10 @@ A FastAPI service that decides whether a questioned signature is genuine or a sk
 
 Serves the configuration reported in my M.Sc. thesis at Bishop's University (seed-42 pair, Chapter 4): **test EER 4.59%, AUC 0.992** on 1,788 deduplicated writer-disjoint trials with 12 references per trial, at a threshold fixed on validation writers.
 
+![A skilled forgery examined against a genuine reference and rejected](docs/forged.png)
+
+![A genuine signature from the same writer, accepted](docs/genuine.png)
+
 ## How it works
 
 ```
