@@ -1,8 +1,8 @@
 """
 Regenerate calibration.json from the thesis validation scores.
 
-Fits a Platt calibration for each branch on the deduplicated validation trials of the
-seed-42 pair (the configuration reported in Chapter 4 of the thesis), applies the
+Fits a Platt calibration for each branch on the deduplicated Hindi and Bengali
+validation trials of the seed-42 pair (the configuration reported in Chapter 4 of the thesis), applies the
 fusion weight selected on validation (w = 0.65 on ResNet-18), and takes the decision
 threshold at the equal-error point of the fused validation scores. Test trials are used
 only to report the resulting error rates; nothing is fitted on them.
@@ -34,6 +34,7 @@ OUT = "calibration.json"
 def load(name: str, col: str) -> pd.DataFrame:
     d = pd.read_csv(os.path.join(SCORES_DIR, name))
     logit = next(c for c in d.columns if "logit" in c.lower())
+    d = d[d.script.str.lower() != "english"]   # CEDAR excluded: scan background decides genuine vs forged
     return d[["split", "trial_id", "label", logit]].rename(columns={logit: col})
 
 
@@ -72,7 +73,7 @@ def main() -> None:
         "decision_threshold": threshold,
         "n_refs_per_trial": 12,
         "note": (f"Chapter 4 configuration: Platt constants and threshold fitted on the {len(val)} deduplicated "
-                 "validation trials of the seed-42 pair (resnet18_contrastive_seed42.pt, cvt13_contrastive.pth); "
+                 "Hindi and Bengali validation trials of the seed-42 pair (resnet18_contrastive_seed42.pt, cvt13_contrastive.pth); "
                  "fusion weight selected on validation."),
     }
     with open(OUT, "w") as fh:

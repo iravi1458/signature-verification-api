@@ -2,7 +2,7 @@
 
 A FastAPI service that decides whether a questioned signature is genuine or a skilled forgery, using a two-backbone ensemble trained on Hindi, Bengali, and English signatures. Upload a known-genuine reference and a signature to test; the service returns a verdict, a calibrated probability, and the individual score from each backbone.
 
-Serves the configuration reported in my M.Sc. thesis at Bishop's University (seed-42 pair, Chapter 4): **test EER 4.59%, AUC 0.992** on 1,788 deduplicated writer-disjoint trials with 12 references per trial, at a threshold fixed on validation writers.
+Serves the configuration reported in my M.Sc. thesis at Bishop's University (seed-42 pair, Chapter 4): **test EER 5.51%, AUC 0.988** on 1,464 deduplicated writer-disjoint Hindi and Bengali trials with 12 references per trial, at a threshold fixed on validation writers.
 
 ![A skilled forgery examined against a genuine reference and rejected](docs/forged.png)
 
@@ -81,21 +81,23 @@ Readiness, device, active threshold, and fusion weight.
 
 ## Results
 
-Seed-42 pair, 1,788 deduplicated writer-disjoint test trials (48 test writers), 12 references per trial. Calibration, fusion weight and threshold are all selected on the validation writers and applied unchanged.
+Seed-42 pair, 1,464 deduplicated writer-disjoint Hindi and Bengali test trials (39 test writers), 12 references per trial. Calibration, fusion weight and threshold are all selected on the validation writers and applied unchanged.
 
 | Configuration | EER | AUC |
 |---|---|---|
-| ResNet-18 | 6.14% | 0.9870 |
-| CvT-13 | 6.84% | 0.9820 |
-| Weighted fusion (w = 0.65) | **4.59%** | **0.9919** |
+| ResNet-18 | 7.66% | 0.9800 |
+| CvT-13 | 8.69% | 0.9724 |
+| Weighted fusion (w = 0.65) | **5.51%** | **0.9875** |
 
-At the validation threshold the fused system has FAR 5.60% and FRR 3.39%. Over five independently trained pairs, fusion lowers the EER of ResNet-18 in every pair, from a mean of 5.24% to 3.81%.
+At the validation threshold the fused system has FAR 6.73% and FRR 4.31%. Over five independently trained pairs, fusion lowers the EER of ResNet-18 in every pair, from a mean of 6.26% to 4.56%.
+
+**English (CEDAR).** The models are trained on Hindi, Bengali and English, but results are reported on Hindi and Bengali only. In CEDAR, genuine signatures were scanned on a grey background and forgeries on a white one; with the background removed, the English EER of both branches rises from 0% to about 48%, so English decisions reflect the scans, not the signatures. Treat English outputs from this service accordingly.
 
 The thesis also proposes Bias-Aware Ensemble Selection (BAES), which adds the cross-script spread of validation EER to the selection of the fusion weight. For this pair the accuracy-selected weight (0.65) is also the most balanced across scripts, so BAES selects it as well.
 
 ## Reproducibility
 
-`calibrate.py` regenerates `calibration.json` from the thesis validation scores of the seed-42 pair and reports the test error rates at the validation threshold (EER 4.59%, FAR 5.60%, FRR 3.39%). Nothing is fitted on test trials.
+`calibrate.py` regenerates `calibration.json` from the thesis validation scores of the seed-42 pair and reports the test error rates at the validation threshold (EER 5.51%, FAR 6.73%, FRR 4.31% on the Hindi and Bengali trials). Nothing is fitted on test trials.
 
 ## Stack
 
@@ -105,7 +107,7 @@ FastAPI · PyTorch · torchvision · HuggingFace Transformers (CvT) · Pillow ·
 
 - Trained on BHSig260 (Hindi, Bengali) and CEDAR (English). Behaviour on other scripts is untested.
 - Expects a reasonably cropped signature on a light background, matching the scanned corpora.
-- Not suitable for forensic or legal use. It is a research model with a measured test EER of 4.59%.
+- Not suitable for forensic or legal use. It is a research model with a measured test EER of 5.51% on Hindi and Bengali.
 
 ## Related
 

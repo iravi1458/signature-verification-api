@@ -10,9 +10,9 @@ where D = 512 (ResNet-18) or 384 (CvT-13), and the verifier consumes the
 concatenated pair feature [ |z_r - z_q| || z_r * z_q ] of size 2 * 256.
 
 Branches:
-    ResNet-18 + contrastive (seed 42)   test EER 0.0614 / AUC 0.9870
-    CvT-13    + contrastive             test EER 0.0684 / AUC 0.9820
-    (1,788 deduplicated writer-disjoint test trials, 12 references per trial)
+    ResNet-18 + contrastive (seed 42)   test EER 0.0766 / AUC 0.9800
+    CvT-13    + contrastive             test EER 0.0869 / AUC 0.9724
+    (1,464 deduplicated writer-disjoint Hindi and Bengali test trials, 12 references per trial)
 """
 
 from __future__ import annotations
@@ -21,6 +21,34 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import torchvision
+
+
+# --------------------------------------------------------------------------
+# Apple-GPU (MPS) correctness fix
+# --------------------------------------------------------------------------
+# On MPS, some PyTorch versions return wrong values when .view() or a convolution
+# receives a non-contiguous tensor, which happens inside the HuggingFace CvT layers.
+# The thesis models were trained and scored with these two patches; without them
+# the CvT-13 scores on MPS differ from the CPU by up to ~2.4 logits. The patches only
+# change memory layout, never values, and have no effect on CPU or CUDA.
+
+if not getattr(nn.Conv2d, "_contig_patched", False):
+    _orig_conv_forward = nn.Conv2d.forward
+    nn.Conv2d.forward = lambda self, x: _orig_conv_forward(self, x.contiguous())
+    nn.Conv2d._contig_patched = True
+
+if not getattr(torch.Tensor, "_view_patched", False):
+    _base = getattr(torch._C, "TensorBase", None) or torch._C._TensorBase
+    _orig_view = _base.view
+
+    def _view_contiguous(self, *args, **kwargs):
+        is_dtype_view = bool(kwargs) or (len(args) == 1 and isinstance(args[0], torch.dtype))
+        if not is_dtype_view and self.device.type == "mps" and not self.is_contiguous():
+            self = self.contiguous()
+        return _orig_view(self, *args, **kwargs)
+
+    torch.Tensor.view = _view_contiguous
+    torch.Tensor._view_patched = True
 
 
 # --------------------------------------------------------------------------
